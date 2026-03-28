@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Recipe Reader</title>
+    <style>
+        body { font-family: sans-serif; background: #fefaf6; color: #444; padding: 20px; text-align: center; }
+        .card { background: white; border-radius: 15px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 400px; margin: 0 auto; }
+        h1 { color: #e67e22; font-size: 1.5rem; }
+        .step-box { min-height: 150px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; margin: 20px 0; border: 2px dashed #ddd; border-radius: 10px; padding: 10px; }
+        .controls { color: #888; font-size: 0.9rem; margin-top: 10px; }
+        button { background: #e67e22; color: white; border: none; padding: 15px 30px; border-radius: 30px; font-size: 1rem; cursor: pointer; }
+        .listening { color: #e74c3c; font-weight: bold; animation: blink 1s infinite; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>🍳 レシピリーダー</h1>
+    <p>豚バラ大根の納豆味噌炒め</p>
+    
+    <div id="step-display" class="step-box">「開始」ボタンを押してね</div>
+    
+    <button id="start-btn">音声操作を開始</button>
+    
+    <div class="controls">
+        <p id="status">待機中...</p>
+        <p>コマンド: 「次」「前」「もう一回」</p>
+    </div>
+</div>
+
+<script>
+// レシピデータ
+const recipe = [
+    "材料を確認します。大根、豚バラ肉、納豆、味噌、砂糖はありますか？",
+    "まずは大根を1cm厚さのいちょう切りにします。できたら「次」と言ってください。",
+    "切った大根を耐熱容器に入れ、レンジで柔らかくなるまで加熱します。",
+    "フライパンで豚バラ肉をカリッとするまで炒めます。",
+    "肉から出た脂を使い、大根に焼き色をつけます。",
+    "納豆、付属のタレ、味噌、砂糖少々を混ぜ合わせ、ソースを作ります。",
+    "フライパンに納豆ソースを加え、全体に手早く絡めたら完成です！"
+];
+
+let currentStep = -1;
+const stepDisplay = document.getElementById('step-display');
+const statusDisplay = document.getElementById('status');
+const startBtn = document.getElementById('start-btn');
+
+// 音声合成（喋る機能）
+const uttr = new SpeechSynthesisUtterance();
+uttr.lang = 'ja-JP';
+
+function speak(text) {
+    window.speechSynthesis.cancel(); // 喋りかけをキャンセル
+    uttr.text = text;
+    window.speechSynthesis.speak(uttr);
+    stepDisplay.innerText = text;
+}
+
+// 音声認識（聞く機能）
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const recognition = new Recognition();
+recognition.lang = 'ja-JP';
+recognition.continuous = true; // 常に聞き取る
+recognition.interimResults = false;
+
+recognition.onresult = (event) => {
+    const speech = event.results[event.results.length - 1][0].transcript;
+    statusDisplay.innerText = "認識中: " + speech;
+
+    if (speech.includes("次") || speech.includes("スタート")) {
+        nextStep();
+    } else if (speech.includes("前") || speech.includes("戻")) {
+        prevStep();
+    } else if (speech.includes("もう一回") || speech.includes("もう一度")) {
+        repeatStep();
+    }
+};
+
+recognition.onend = () => {
+    recognition.start(); // 途切れたら再開
+};
+
+// 操作ロジック
+function nextStep() {
+    if (currentStep < recipe.length - 1) {
+        currentStep++;
+        speak(recipe[currentStep]);
+    } else {
+        speak("レシピは以上です。美味しく召し上がれ！");
+    }
+}
+
+function prevStep() {
+    if (currentStep > 0) {
+        currentStep--;
+        speak(recipe[currentStep]);
+    }
+}
+
+function repeatStep() {
+    if (currentStep >= 0) {
+        speak(recipe[currentStep]);
+    }
+}
+
+// 開始ボタン
+startBtn.onclick = () => {
+    currentStep = -1;
+    nextStep();
+    recognition.start();
+    startBtn.style.display = 'none';
+    statusDisplay.classList.add('listening');
+    statusDisplay.innerText = "聞き取り中...";
+};
+</script>
+
+</body>
+</html>
